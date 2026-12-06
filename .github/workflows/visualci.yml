@@ -1,0 +1,88 @@
+name: VisualCI
+
+# Builds Docmost, starts it with an empty database, creates a workspace with a
+# few example pages, screenshots them at desktop and phone widths and sends the
+# screenshots to VisualCI, which shows the pages a pull request changes for review.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visualci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: docmost
+          POSTGRES_USER: docmost
+          POSTGRES_PASSWORD: docmost
+        options: >-
+          --health-cmd "pg_isready -U docmost" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:8
+    env:
+      APP_URL: http://localhost:3000
+      PORT: 3000
+      APP_SECRET: visualci-demo-secret-not-used-for-anything-real-0123456789
+      DATABASE_URL: postgresql://docmost:docmost@postgres:5432/docmost?schema=public
+      REDIS_URL: redis://redis:6379
+      STORAGE_DRIVER: local
+      MAIL_DRIVER: smtp
+      SMTP_HOST: 127.0.0.1
+      DISABLE_TELEMETRY: "true"
+      DISABLE_LINK_PREVIEWS: "true"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm build
+        env:
+          NX_DAEMON: "false"
+      - name: Start Docmost
+        working-directory: apps/server
+        run: |
+          NODE_ENV=production nohup node dist/main > /tmp/docmost.log 2>&1 &
+          for i in $(seq 1 90); do
+            curl -sf http://localhost:3000/api/health >/dev/null && break
+            sleep 2
+          done
+          curl -sf http://localhost:3000/api/health || (cat /tmp/docmost.log; exit 1)
+      - name: Create the example pages
+        run: |
+          node scripts/visualci/seed.mjs http://localhost:3000 /tmp/seed.json
+          # Date every row 15 Jan 2026, so relative times don't change between runs.
+          apt-get update -qq && apt-get install -y -qq postgresql-client >/dev/null
+          psql "postgresql://docmost:docmost@postgres:5432/docmost" -v ON_ERROR_STOP=1 -f scripts/visualci/fix-dates.sql
+      - name: Screenshot the pages
+        run: |
+          mkdir -p /tmp/pw && cp scripts/visualci/shoot.mjs /tmp/pw/
+          cd /tmp/pw && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1.65.2 >/dev/null
+          node /tmp/pw/shoot.mjs http://localhost:3000 /tmp/seed.json "$GITHUB_WORKSPACE/visualci-out"
+        env:
+          HOME: /root
+      - if: failure()
+        run: tail -100 /tmp/docmost.log
+      - uses: DocSpring/visualci/clients/github-action@v0.2.33
+        with:
+          token: ${{ secrets.VISUALCI_TOKEN }}
+          upload: visualci-out

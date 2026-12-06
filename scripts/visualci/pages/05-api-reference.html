@@ -1,0 +1,17 @@
+<p>The public API uses JSON over HTTPS. Every request needs an API key in the <code>Authorization</code> header.</p>
+<h3>Authentication</h3>
+<pre><code class="language-bash">curl https://api.example.com/v1/projects \
+  -H "Authorization: Bearer $API_KEY"</code></pre>
+<h3>Endpoints</h3>
+<table><tbody>
+<tr><th><p>Method</p></th><th><p>Path</p></th><th><p>Description</p></th></tr>
+<tr><td><p><code>GET</code></p></td><td><p><code>/v1/projects</code></p></td><td><p>List projects</p></td></tr>
+<tr><td><p><code>POST</code></p></td><td><p><code>/v1/projects</code></p></td><td><p>Create a project</p></td></tr>
+<tr><td><p><code>DELETE</code></p></td><td><p><code>/v1/projects/:id</code></p></td><td><p>Delete a project and everything in it</p></td></tr>
+</tbody></table>
+<h3>Errors</h3>
+<pre><code class="language-json">{
+  "error": "not_found",
+  "message": "Project not found"
+}</code></pre>
+<div data-type="callout" data-callout-type="danger"><p>Deleting a project can't be undone.</p></div>

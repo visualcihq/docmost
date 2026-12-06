@@ -1,0 +1,17 @@
+<p>Run through this list before every release. Tick the boxes as you go.</p>
+<ul data-type="taskList">
+<li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked><span></span></label><div><p>Changelog updated</p></div></li>
+<li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked><span></span></label><div><p>Version bumped in package.json</p></div></li>
+<li data-type="taskItem" data-checked="false"><label><input type="checkbox"><span></span></label><div><p>Migrations tested on a copy of production</p></div></li>
+<li data-type="taskItem" data-checked="false"><label><input type="checkbox"><span></span></label><div><p>Release notes reviewed</p></div></li>
+</ul>
+<details open><summary>What if a migration fails?</summary><div data-type="detailsContent"><p>Roll back with <code>migration:down</code>, restore the snapshot and post in the incident channel.</p></div></details>
+<details><summary>Who signs off?</summary><div data-type="detailsContent"><p>The release captain for the week.</p></div></details>
+<h3>Release owners</h3>
+<table><tbody>
+<tr><th><p>Area</p></th><th><p>Owner</p></th><th><p>Backup</p></th></tr>
+<tr><td><p>Server</p></td><td><p>Ada</p></td><td><p>Grace</p></td></tr>
+<tr><td><p>Client</p></td><td><p>Linus</p></td><td><p>Margaret</p></td></tr>
+<tr><td><p>Docs</p></td><td><p>Katherine</p></td><td><p>Ada</p></td></tr>
+</tbody></table>
+<div data-type="callout" data-callout-type="success"><p>Done? Announce the release in the team channel.</p></div>
